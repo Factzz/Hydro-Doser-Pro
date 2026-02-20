@@ -1,0 +1,182 @@
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+    .hydro-container { font-family: 'Inter', sans-serif !important; padding: 25px 20px; color: #333; text-align: center; }
+    .h-header { margin-bottom: 25px; }
+    .h-header i { font-size: 2.5rem; color: #00d4ff; margin-bottom: 10px; }
+    .h-header h2 { margin: 0; font-size: 1.4rem; font-weight: 800; color: #1d1d1d; }
+    .h-header p { margin: 5px 0 0; font-size: 0.85rem; color: #888; }
+
+    .input-group { text-align: left; margin-bottom: 15px; background: rgba(255,255,255,0.6); padding: 15px; border-radius: 16px; border: 1px solid #eee; }
+    .input-group label { display: block; font-size: 0.9rem; font-weight: 700; color: #444; margin-bottom: 8px; }
+    .input-row { display: flex; align-items: center; gap: 10px; }
+    .h-input { flex: 1; padding: 12px 15px; border-radius: 12px; border: 1px solid #ddd; font-size: 1.1rem; font-weight: 600; outline: none; background: white; transition: 0.2s; }
+    .h-input:focus { border-color: #00d4ff; box-shadow: 0 0 0 3px rgba(0, 212, 255, 0.2); }
+    .unit { font-size: 0.9rem; font-weight: 600; color: #888; width: 45px; }
+
+    .btn-calc {
+        background: #111; color: white; border: none; padding: 16px; border-radius: 16px;
+        font-size: 1rem; font-weight: 700; width: 100%; cursor: pointer; transition: 0.2s;
+        display: flex; justify-content: center; align-items: center; gap: 10px; margin-top: 20px;
+    }
+    .btn-calc:active { transform: scale(0.96); }
+
+    /* Result Section */
+    #result-section { display: none; animation: slideUp 0.4s ease; margin-top: 20px; }
+    .res-box { background: linear-gradient(135deg, #e0f7fa 0%, #b2ebf2 100%); padding: 25px; border-radius: 20px; margin-bottom: 20px; }
+    .res-title { font-size: 0.9rem; font-weight: 700; color: #00838f; margin-bottom: 10px; }
+    .res-val { font-size: 2.5rem; font-weight: 800; color: #006064; }
+    .res-sub { font-size: 0.8rem; color: #0097a7; margin-top: 5px; }
+
+    select.zone-select { width: 100%; padding: 15px; border-radius: 12px; border: 1px solid #ddd; font-size: 1rem; font-weight: 600; outline: none; margin-bottom: 15px; }
+
+    @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+</style>
+
+<div class="glass-card hydro-container">
+    <div id="main-view">
+        <div class="h-header">
+            <i class="fa-solid fa-flask-vial"></i>
+            <h2>Hydro Doser Pro</h2>
+            <p>คำนวณการจ่ายปุ๋ย A/B สำหรับไฮโดรโปนิกส์</p>
+        </div>
+
+        <div class="input-group">
+            <label>1. ปริมาตรถังน้ำหลัก (Tank Volume)</label>
+            <div class="input-row">
+                <input type="number" id="inp-tank" class="h-input" placeholder="เช่น 50" value="50">
+                <div class="unit">ลิตร</div>
+            </div>
+        </div>
+
+        <div class="input-group">
+            <label>2. อัตราส่วนปุ๋ย (Nutrient Ratio)</label>
+            <div class="input-row">
+                <input type="number" id="inp-ratio" class="h-input" placeholder="เช่น 3" value="3">
+                <div class="unit">ml / L</div>
+            </div>
+        </div>
+
+        <div class="input-group">
+            <label>3. สเปคปั๊มจ่ายปุ๋ย (Pump Flow Rate)</label>
+            <div class="input-row">
+                <input type="number" id="inp-flow" class="h-input" placeholder="เช่น 10" value="10">
+                <div class="unit">ml / วิ</div>
+            </div>
+        </div>
+
+        <button class="btn-calc" onclick="window.Hydro.calculate()">
+            <i class="fa-solid fa-calculator"></i> คำนวณระยะเวลาปั๊ม
+        </button>
+    </div>
+
+    <div id="loading-view" style="display: none; padding: 40px 0;">
+        <div class="dia-ai-orb"></div>
+        <div class="dia-rainbow-text" style="font-size: 1.1rem;">กำลังคำนวณสูตรเคมี...</div>
+    </div>
+
+    <div id="result-section">
+        <div class="res-box">
+            <div class="res-title">ต้องเปิดปั๊มปุ๋ยเป็นเวลา</div>
+            <div class="res-val" id="res-seconds">0</div>
+            <div class="res-sub" id="res-total-ml">จ่ายปุ๋ยทั้งหมด 0 ml</div>
+        </div>
+
+        <div style="text-align: left; margin-bottom: 10px; font-weight: 700; font-size: 0.85rem; color: #555;">เลือกโซนปั๊มปุ๋ย (Dosing Pump)</div>
+        <select id="zone-target" class="zone-select">
+            <option value="0">ส่งการตั้งค่าไปที่: โซน 1 (ปุ๋ย A)</option>
+            <option value="1">ส่งการตั้งค่าไปที่: โซน 2 (ปุ๋ย B)</option>
+            <option value="2">ส่งการตั้งค่าไปที่: โซน 3</option>
+            <option value="3">ส่งการตั้งค่าไปที่: โซน 4</option>
+        </select>
+
+        <button id="btn-apply" class="btn-calc" style="background: linear-gradient(135deg, #00d4ff, #007AFF); margin-top: 0;" onclick="window.Hydro.apply()">
+            <i class="fa-solid fa-microchip"></i> บันทึกลงบอร์ด
+        </button>
+        
+        <button class="btn-calc" style="background: transparent; color: #888; border: 1px solid #ddd; margin-top: 10px;" onclick="window.Hydro.reset()">
+            คำนวณใหม่
+        </button>
+    </div>
+</div>
+
+<script type="module">
+    import { RosemarySDK } from './js/sdk.js';
+
+    window.Hydro = {
+        finalDuration: 0,
+
+        calculate() {
+            const tank = parseFloat(document.getElementById('inp-tank').value) || 0;
+            const ratio = parseFloat(document.getElementById('inp-ratio').value) || 0;
+            const flow = parseFloat(document.getElementById('inp-flow').value) || 0;
+
+            if(tank <= 0 || ratio <= 0 || flow <= 0) {
+                if(window.showToast) window.showToast("กรุณากรอกตัวเลขให้ครบถ้วน");
+                return;
+            }
+
+            // ซ่อนหน้าแรก โชว์โหลด
+            document.getElementById('main-view').style.display = 'none';
+            document.getElementById('loading-view').style.display = 'block';
+
+            // คำนวณ
+            const totalMl = tank * ratio;
+            this.finalDuration = Math.ceil(totalMl / flow);
+
+            setTimeout(() => {
+                document.getElementById('loading-view').style.display = 'none';
+                document.getElementById('result-section').style.display = 'block';
+                
+                document.getElementById('res-seconds').innerText = this.finalDuration + " วินาที";
+                document.getElementById('res-total-ml').innerText = `ปริมาณปุ๋ยที่ต้องการ: ${totalMl} ml`;
+            }, 1500);
+        },
+
+        reset() {
+            document.getElementById('result-section').style.display = 'none';
+            document.getElementById('main-view').style.display = 'block';
+        },
+
+        async apply() {
+            const btn = document.getElementById('btn-apply');
+            const zoneIndex = parseInt(document.getElementById('zone-target').value);
+            
+            btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> กำลังอัปเดตระบบ...';
+            btn.disabled = true;
+
+            try {
+                const sysInfo = await RosemarySDK.getSystemInfo();
+                const plants = sysInfo.plants || [];
+                const targetPlant = plants.find(p => p.originalIndex === zoneIndex);
+
+                if (targetPlant) {
+                    // สำหรับปั๊มปุ๋ย เราปรับ threshold เป็น 0% ไปเลย เพื่อไม่ให้มันแอบทำงานออโต้ตามความชื้นดิน
+                    const success = await RosemarySDK.updatePlantConfig(targetPlant.id, {
+                        threshold: 0, 
+                        duration: this.finalDuration
+                    });
+
+                    if (success) {
+                        btn.style.background = "#4CAF50";
+                        btn.innerHTML = '<i class="fa-solid fa-check"></i> บันทึกสำเร็จ!';
+                        if(window.showToast) window.showToast(`ตั้งค่าปั๊มโซน ${zoneIndex + 1} เป็น ${this.finalDuration} วินาที (โหมด Manual)`);
+                        if(window.loadData) window.loadData();
+                        return;
+                    }
+                } else {
+                    alert("ไม่พบข้อมูลปั๊มในโซนที่เลือก โปรดเพิ่มอุปกรณ์ในหน้าแรกก่อน");
+                }
+            } catch(e) {
+                console.error(e);
+                alert("เกิดข้อผิดพลาดในการเชื่อมต่อ");
+            }
+
+            btn.innerHTML = 'ลองใหม่อีกครั้ง';
+            btn.style.background = "#FF3B30";
+            btn.disabled = false;
+        }
+    };
+</script>
